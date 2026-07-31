@@ -1,0 +1,13 @@
+{
+  "total_schools": 139,
+  "total_students": 1056844,
+  "total_teachers": 40504,
+  "total_staff": 30505,
+  "total_day_weighted_students": 1087025.0,
+  "total_overall_weighted_students": 1221968.6,
+  "avg_day_ratio": 26.84,
+  "avg_overall_ratio": 30.17,
+  "avg_pure_st_ratio": 26.09,
+  "avg_student_staff_ratio": 34.64,
+  "avg_teacher_staff_ratio": 1.33
+}
