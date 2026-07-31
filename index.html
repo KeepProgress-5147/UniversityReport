@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>臺灣大專校院校務與生師/師職比數據分析平台</title>
+  <!-- Google Fonts & Chart.js -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-container">
+      <div class="logo-section">
+        <h1>🎓 臺灣大專校院校務與生師/師職比數據分析平台 <span class="logo-badge">114學年度公開版</span></h1>
+        <div class="sub-title">教育部公開統計數據整合與圖形化查詢儀表板</div>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('tab-dashboard')">📊 114校況分析總覽</button>
+        <button class="nav-tab" onclick="switchTab('tab-schools')">🏆 114各校生師/生職比排行榜</button>
+        <button class="nav-tab" onclick="switchTab('tab-staff')">💼 114職員結構與職別比率</button>
+        <button class="nav-tab" onclick="switchTab('tab-depts')">🔬 114科系級數據深度查詢</button>
+        <button class="nav-tab" onclick="switchTab('tab-student-history')">🎓 歷年系所在學學生數 (106-114)</button>
+        <button class="nav-tab" onclick="switchTab('tab-reg-history')">📈 歷年系所新生註冊率 (106-114)</button>
+        <button class="nav-tab" onclick="switchTab('tab-teaching-hours')">⏱️ 教師授課與規定時數 (106-114)</button>
+        <button class="nav-tab" onclick="switchTab('tab-teacher-counts')">👥 專任與兼任教師人數 (106-114)</button>
+        <button class="nav-tab" onclick="switchTab('tab-history')">🔬 歷年研究計畫與產學 (105-113)</button>
+        <button class="nav-tab" onclick="switchTab('tab-financial')">💰 私校財務收支分析 (105-112)</button>
+        <button class="nav-tab" onclick="switchTab('tab-med-compare')">🏥 相關學校比較專區</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+
+    <!-- TAB 1: Dashboard -->
+    <div id="tab-dashboard" class="tab-content active">
+      
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-title">全國大專學生總人數 (未加權)</div>
+          <div class="kpi-value" id="kpi-total-students">1,056,844</div>
+          <div class="kpi-sub">包含全台 139 所大專校院所有學制等級</div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-title">全國專任教師總人數</div>
+          <div class="kpi-value" id="kpi-total-teachers">58,385</div>
+          <div class="kpi-sub">教授 19,645 / 副教授 17,945 / 助理教授 17,323</div>
+        </div>
+
+        <div class="kpi-card amber">
+          <div class="kpi-title">全國行政職員總人數</div>
+          <div class="kpi-value" id="kpi-total-staff">30,505</div>
+          <div class="kpi-sub">另有警衛 303 人、工友/技工 1,469 人</div>
+        </div>
+
+        <div class="kpi-card indigo">
+          <div class="kpi-title">全國平均 日間生師比</div>
+          <div class="kpi-value" id="kpi-avg-day-ratio">29.17</div>
+          <div class="kpi-sub">博*3, 碩*2, 學*1 (日間加權學生 1,087,025)</div>
+        </div>
+
+        <div class="kpi-card purple">
+          <div class="kpi-title">全國平均 全體生師比</div>
+          <div class="kpi-value" id="kpi-avg-overall-ratio">20.93</div>
+          <div class="kpi-sub">非D日碩*1.6, 其他*0.5 (加權學生 1,221,968.6)</div>
+        </div>
+
+        <div class="kpi-card blue">
+          <div class="kpi-title">全國平均 生職比</div>
+          <div class="kpi-value" id="kpi-avg-student-staff">34.64</div>
+          <div class="kpi-sub">純學生總數 / 職員總數</div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">🏫 全國大專院校 生師比 (由少到高排 TOP 10)</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-ratios-top"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-header">
+            <div class="chart-title">💼 全國大專校院行政職員功能類別人數分佈</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="chart-staff-breakdown"></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TAB 2: School Rankings & Search -->
+    <div id="tab-schools" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="school-search" placeholder="搜尋學校名稱或代碼 (如：政治大學, 0001)..." oninput="renderSchoolsTable()">
+          </div>
+          <div class="filter-group">
+            <label for="school-sort">排序方式：</label>
+            <select id="school-sort" class="select-custom" onchange="renderSchoolsTable()">
+              <option value="日間生師比_asc" selected>1. 日間加權生師比 (小到大-師資成本高)</option>
+              <option value="全體生師比_asc">2. 全體加權生師比 (小到大-師資成本高)</option>
+              <option value="生職比_asc">3. 生職比 (小到大-職員成本高)</option>
+              <option value="師職比_asc">4. 師職比 (小到大-職員成本高)</option>
+              <option value="純生師比_asc">5. 純生師比 (小到大)</option>
+              <option value="學生總數_desc">6. 學生總人數 (大到小)</option>
+              <option value="專任教師總數_desc">7. 教師總人數 (大到小)</option>
+              <option value="職員總計_desc">8. 職員總人數 (大到小)</option>
+            </select>
+            <button class="btn-primary" onclick="exportSchoolCSV()">📥 匯出 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-schools">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-schools" onchange="toggleAllSchools(this)" title="勾選全頁">
+                </th>
+                <th style="width: 70px; text-align: center;">排名</th>
+                <th>學校代碼</th>
+                <th>學校名稱</th>
+                <th>學生總數</th>
+                <th>專任教師數</th>
+                <th>職員總數</th>
+                <th>日間加權生師比</th>
+                <th>全體加權生師比</th>
+                <th>生職比</th>
+                <th>師職比</th>
+                <th>純生師比</th>
+              </tr>
+            </thead>
+            <tbody id="schools-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="schools-count-info">顯示第 1 到 15 筆，共 139 筆</div>
+          <div class="pagination-btns" id="schools-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Schools -->
+      <div class="compare-action-bar" id="school-compare-bar" style="display: none;">
+        <span>已選取 <strong id="school-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 所學校進行比較</span>
+        <button class="btn-primary" onclick="openSchoolCompareModal()">⚖️ 立即對比所選學校</button>
+        <button class="btn-secondary" onclick="clearSelectedSchools()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB: Staff Structure & Category Percentages (114學年度) -->
+    <div id="tab-staff" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="staff-search" placeholder="搜尋學校名稱或代碼 (如：政治大學, 0001)..." oninput="renderStaffTable()">
+          </div>
+          <div class="filter-group">
+            <label for="staff-sort">排序方式：</label>
+            <select id="staff-sort" class="select-custom" onchange="renderStaffTable()">
+              <option value="職員總數_desc" selected>1. 職員總人數 (大到小)</option>
+              <option value="最高占比_desc">2. 最高單項職務占比 (高到低)</option>
+              <option value="助教占比_desc">3. 助教占比 (%) (高到低)</option>
+              <option value="總務占比_desc">4. 總務占比 (%) (高到低)</option>
+              <option value="教務占比_desc">5. 教務占比 (%) (高到低)</option>
+              <option value="學務占比_desc">6. 學務占比 (%) (高到低)</option>
+              <option value="資訊占比_desc">7. 資訊占比 (%) (高到低)</option>
+              <option value="產學合作占比_desc">8. 產學合作占比 (%) (高到低)</option>
+              <option value="國際交流占比_desc">9. 國際交流占比 (%) (高到低)</option>
+              <option value="圖書管理占比_desc">10. 圖書管理占比 (%) (高到低)</option>
+              <option value="人事占比_desc">11. 人事占比 (%) (高到低)</option>
+              <option value="會計占比_desc">12. 會計占比 (%) (高到低)</option>
+              <option value="秘書占比_desc">13. 秘書占比 (%) (高到低)</option>
+              <option value="體育衛生占比_desc">14. 體育衛生占比 (%) (高到低)</option>
+              <option value="環安占比_desc">15. 環安占比 (%) (高到低)</option>
+              <option value="其他占比_desc">16. 其他占比 (%) (高到低)</option>
+            </select>
+            <button class="btn-primary" onclick="exportStaffCSV()">📥 匯出職員結構 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-staff">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-staff" onchange="toggleAllStaff(this)" title="勾選全頁">
+                </th>
+                <th>學校代碼</th>
+                <th>學校名稱</th>
+                <th>職員總數</th>
+                <th>最高占比職別</th>
+                <th>助教占比</th>
+                <th>總務占比</th>
+                <th>教務占比</th>
+                <th>學務占比</th>
+                <th>資訊占比</th>
+                <th>產學合作占比</th>
+                <th>國際交流占比</th>
+                <th>圖書管理占比</th>
+                <th>人事占比</th>
+                <th>會計占比</th>
+                <th>秘書占比</th>
+                <th>體育衛生占比</th>
+                <th>環安占比</th>
+                <th>其他占比</th>
+              </tr>
+            </thead>
+            <tbody id="staff-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="staff-count-info">顯示第 1 到 15 筆，共 0 筆學校資料</div>
+          <div class="pagination-btns" id="staff-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Staff -->
+      <div class="compare-action-bar" id="staff-compare-bar" style="display: none;">
+        <span>已選取 <strong id="staff-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 所學校進行職員結構交叉對比</span>
+        <button class="btn-primary" onclick="openStaffCompareModal()">⚖️ 立即對比所選職員結構</button>
+        <button class="btn-secondary" onclick="clearSelectedStaff()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: Department Lookup -->
+    <div id="tab-depts" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="dept-search" placeholder="搜尋科系名稱或學校 (如：醫學系, 物理治療)..." oninput="renderDeptsTable()">
+          </div>
+          <div class="filter-group">
+            <select id="dept-school-filter" class="select-custom" onchange="renderDeptsTable()">
+              <option value="ALL">所有學校 (全部 139 校)</option>
+            </select>
+            <button class="btn-primary" onclick="exportDeptCSV()">📥 匯出科系 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-depts">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-depts" onchange="toggleAllDepts(this)" title="勾選全頁">
+                </th>
+                <th>學校代碼</th>
+                <th>學校名稱</th>
+                <th>科系代碼</th>
+                <th>科系名稱</th>
+                <th>日間學生原始數</th>
+                <th>日間學生加權數</th>
+                <th>日間教師數</th>
+                <th>日間生師比</th>
+                <th>全體學生原始數</th>
+                <th>全體學生加權數</th>
+                <th>全體教師數</th>
+                <th>全體生師比</th>
+              </tr>
+            </thead>
+            <tbody id="depts-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="depts-count-info">顯示第 1 到 15 筆，共 4,019 筆</div>
+          <div class="pagination-btns" id="depts-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar -->
+      <div class="compare-action-bar" id="dept-compare-bar" style="display: none;">
+        <span>已選取 <strong id="compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 個科系進行比較</span>
+        <button class="btn-primary" onclick="openDeptCompareModal()">⚖️ 立即對比所選科系</button>
+        <button class="btn-secondary" onclick="clearSelectedDepts()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB: Student History (106-114學年度 學1-1 正式學籍在學學生人數) -->
+    <div id="tab-student-history" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="student-history-search" placeholder="搜尋學校、系所名稱或學制 (如：政治大學, 醫學系, 碩士班)..." oninput="renderStudentHistoryTable()">
+          </div>
+          <div class="filter-group">
+            <label for="student-history-year-filter">學年度：</label>
+            <select id="student-history-year-filter" class="select-custom" onchange="renderStudentHistoryTable()">
+              <option value="ALL" selected>所有學年度 (106 ~ 114 學年)</option>
+              <option value="114">114 學年度</option>
+              <option value="113">113 學年度</option>
+              <option value="112">112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+            </select>
+            <label for="student-history-sort">排序：</label>
+            <select id="student-history-sort" class="select-custom" onchange="renderStudentHistoryTable()">
+              <option value="在學學生數_desc" selected>1. 在學學生數小計 (大到小)</option>
+              <option value="在學學生數_asc">2. 在學學生數小計 (小到大)</option>
+              <option value="學年度_desc">3. 學年度 (新到舊)</option>
+              <option value="學年度_asc">4. 學年度 (舊到新)</option>
+            </select>
+            <button class="btn-primary" onclick="exportStudentHistoryCSV()">📥 匯出學生人數 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-student-history">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-student-history" onchange="toggleAllStudentHistory(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校名稱</th>
+                <th>系所名稱</th>
+                <th>學制班別</th>
+                <th>在學學生數小計</th>
+              </tr>
+            </thead>
+            <tbody id="student-history-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="student-history-count-info">顯示第 1 到 15 筆，共 0 筆學生人數資料</div>
+          <div class="pagination-btns" id="student-history-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Student History -->
+      <div class="compare-action-bar" id="student-history-compare-bar" style="display: none;">
+        <span>已選取 <strong id="student-history-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆系所/學制資料進行在學學生數對比</span>
+        <button class="btn-primary" onclick="openStudentHistoryCompareModal()">⚖️ 立即對比所選學生數資料</button>
+        <button class="btn-secondary" onclick="clearSelectedStudentHistory()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB: Registration Rate History (106-114學年度 學12-1 新生(含境外生)註冊率) -->
+    <div id="tab-reg-history" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="reg-history-search" placeholder="搜尋學校、系所名稱或學制 (如：政治大學, 電機工程學系, 碩士班)..." oninput="renderRegHistoryTable()">
+          </div>
+          <div class="filter-group">
+            <label for="reg-history-year-filter">學年度：</label>
+            <select id="reg-history-year-filter" class="select-custom" onchange="renderRegHistoryTable()">
+              <option value="ALL" selected>所有學年度 (106 ~ 114 學年)</option>
+              <option value="114">114 學年度</option>
+              <option value="113">113 學年度</option>
+              <option value="112">112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+            </select>
+            <label for="reg-history-sort">排序：</label>
+            <select id="reg-history-sort" class="select-custom" onchange="renderRegHistoryTable()">
+              <option value="新生註冊率_desc" selected>1. 當學年度新生註冊率 (大到小)</option>
+              <option value="新生註冊率_asc">2. 當學年度新生註冊率 (小到大)</option>
+              <option value="學年度_desc">3. 學年度 (新到舊)</option>
+              <option value="學年度_asc">4. 學年度 (舊到新)</option>
+            </select>
+            <button class="btn-primary" onclick="exportRegHistoryCSV()">📥 匯出註冊率 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-reg-history">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-reg-history" onchange="toggleAllRegHistory(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校名稱</th>
+                <th>系所名稱</th>
+                <th>學制班別</th>
+                <th>當學年度新生註冊率 (%)</th>
+              </tr>
+            </thead>
+            <tbody id="reg-history-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="reg-history-count-info">顯示第 1 到 15 筆，共 0 筆註冊率數據</div>
+          <div class="pagination-btns" id="reg-history-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Registration History -->
+      <div class="compare-action-bar" id="reg-history-compare-bar" style="display: none;">
+        <span>已選取 <strong id="reg-history-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆系所/學制資料進行新生註冊率對比</span>
+        <button class="btn-primary" onclick="openRegHistoryCompareModal()">⚖️ 立即對比所選註冊率資料</button>
+        <button class="btn-secondary" onclick="clearSelectedRegHistory()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB: Teaching Hours vs Regulation Hours (106-114學年度 教4-1, 教4-2, 教19) -->
+    <div id="tab-teaching-hours" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="teaching-hours-search" placeholder="搜尋學校名稱、單位或學年度 (如：政治大學, 法學院, 全校合計)..." oninput="renderTeachingHoursTable()">
+          </div>
+          <div class="filter-group">
+            <label for="teaching-hours-year-filter">學年度：</label>
+            <select id="teaching-hours-year-filter" class="select-custom" onchange="renderTeachingHoursTable()">
+              <option value="ALL" selected>所有學年度 (106 ~ 114 學年)</option>
+              <option value="114">114 學年度</option>
+              <option value="113">113 學年度</option>
+              <option value="112">112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+            </select>
+            <label for="teaching-hours-sort">排序：</label>
+            <select id="teaching-hours-sort" class="select-custom" onchange="renderTeachingHoursTable()">
+              <option value="教授_avg_desc" selected>1. 教授平均授課時數 (大到小)</option>
+              <option value="教授_diff_desc">2. 教授超授時數差 (大到小)</option>
+              <option value="副教授_avg_desc">3. 副教授平均授課時數 (大到小)</option>
+              <option value="助理教授_avg_desc">4. 助理教授平均授課時數 (大到小)</option>
+              <option value="講師_avg_desc">5. 講師平均授課時數 (大到小)</option>
+              <option value="學年度_desc">6. 學年度 (新到舊)</option>
+            </select>
+            <button class="btn-primary" onclick="exportTeachingHoursCSV()">📥 匯出授課時數 CSV</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 14px; color: #475569; font-size: 0.9rem; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+          💡 <strong>欄位顯示格式：</strong> <code>平均授課時數 / 規定授課時數</code> &nbsp;|&nbsp; 
+          <span class="badge" style="background:#fef3c7; color:#b45309; font-weight:bold;">🔥 平均 > 規定 (超授)</span> &nbsp;|&nbsp; 
+          <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:bold;">📉 平均 &lt; 規定 (未達)</span> &nbsp;|&nbsp; 
+          <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:bold;">✅ 符合規定</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-teaching-hours">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-teaching-hours" onchange="toggleAllTeachingHours(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校名稱</th>
+                <th>單位名稱</th>
+                <th>教授 (平均/規定)</th>
+                <th>副教授 (平均/規定)</th>
+                <th>助理教授 (平均/規定)</th>
+                <th>講師 (平均/規定)</th>
+              </tr>
+            </thead>
+            <tbody id="teaching-hours-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="teaching-hours-count-info">顯示第 1 到 15 筆，共 0 筆授課時數數據</div>
+          <div class="pagination-btns" id="teaching-hours-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Teaching Hours -->
+      <div class="compare-action-bar" id="teaching-hours-compare-bar" style="display: none;">
+        <span>已選取 <strong id="teaching-hours-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆單位/全校資料進行授課與規定時數比對</span>
+        <button class="btn-primary" onclick="openTeachingHoursCompareModal()">⚖️ 立即對比所選授課時數</button>
+        <button class="btn-secondary" onclick="clearSelectedTeachingHours()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB: Teacher Counts Full-Time vs Part-Time (106-114學年度 教1-1, 教2-1) -->
+    <div id="tab-teacher-counts" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="teacher-counts-search" placeholder="搜尋學校名稱、單位名稱 (如：政治大學, 教育學系)..." oninput="renderTeacherCountsTable()">
+          </div>
+          <div class="filter-group">
+            <label for="teacher-counts-year-filter">學年度：</label>
+            <select id="teacher-counts-year-filter" class="select-custom" onchange="renderTeacherCountsTable()">
+              <option value="ALL" selected>所有學年度 (106 ~ 114 學年)</option>
+              <option value="114">114 學年度</option>
+              <option value="113">113 學年度</option>
+              <option value="112">112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+            </select>
+            <label for="teacher-counts-status-filter">特別註記：</label>
+            <select id="teacher-counts-status-filter" class="select-custom" onchange="renderTeacherCountsTable()">
+              <option value="ALL" selected>所有單位 (全數呈現)</option>
+              <option value="HIGHER_ONLY">🔥 僅顯示「兼任高於專任」單位</option>
+            </select>
+            <label for="teacher-counts-sort">排序：</label>
+            <select id="teacher-counts-sort" class="select-custom" onchange="renderTeacherCountsTable()">
+              <option value="pt_desc" selected>1. 兼任教師總數 (大到小)</option>
+              <option value="ft_desc">2. 專任教師總數 (大到小)</option>
+              <option value="diff_desc">3. 兼任超額人數 (兼任-專任, 大到小)</option>
+              <option value="yr_desc">4. 學年度 (新到舊)</option>
+            </select>
+            <button class="btn-primary" onclick="exportTeacherCountsCSV()">📥 匯出專兼任教師 CSV</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 14px; color: #475569; font-size: 0.9rem; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+          💡 <strong>專兼任人數比對說明：</strong> 
+          專任教師欄位後已插入獨立之「兼任教師總數」欄位。若 
+          <span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:bold;">🔥 兼任人數高於專任人數</span> 
+          將特別以紅橘色勳章註記提醒。
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-teacher-counts">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-teacher-counts" onchange="toggleAllTeacherCounts(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校名稱</th>
+                <th>單位名稱</th>
+                <th>專任教師總數</th>
+                <th>兼任教師總數</th>
+                <th>教授 (合)</th>
+                <th>副教授 (合)</th>
+                <th>助理教授 (合)</th>
+                <th>講師 (合)</th>
+                <th>特別註記</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-counts-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="teacher-counts-count-info">顯示第 1 到 15 筆，共 0 筆教師人數紀錄</div>
+          <div class="pagination-btns" id="teacher-counts-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Teacher Counts -->
+      <div class="compare-action-bar" id="teacher-counts-compare-bar" style="display: none;">
+        <span>已選取 <strong id="teacher-counts-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆系所/單位資料進行專兼任教師人數對比</span>
+        <button class="btn-primary" onclick="openTeacherCountsCompareModal()">⚖️ 立即對比所選專兼任人數</button>
+        <button class="btn-secondary" onclick="clearSelectedTeacherCounts()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: Research Projects & Industry-Academia Cooperation (105-113學年度) -->
+    <div id="tab-history" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="research-search" placeholder="搜尋學校名稱或代碼 (如：政治大學, 0001)..." oninput="renderResearchTable()">
+          </div>
+          <div class="filter-group">
+            <label for="research-year-filter">學年度：</label>
+            <select id="research-year-filter" class="select-custom" onchange="renderResearchTable()">
+              <option value="ALL">所有學年度 (105 ~ 113 學年)</option>
+              <option value="113" selected>113 學年度</option>
+              <option value="112">112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+              <option value="105">105 學年度</option>
+            </select>
+            <label for="research-sort">排序：</label>
+            <select id="research-sort" class="select-custom" onchange="renderResearchTable()">
+              <option value="各類計畫經費_總額_desc" selected>1. 各類計畫總經費 (大到小)</option>
+              <option value="產學合作經費_總額_desc">2. 產學合作經費總額 (大到小)</option>
+              <option value="學術研究經費_總額_desc">3. 學術研究經費總額 (大到小)</option>
+              <option value="每師平均各類計畫經費_desc">4. 每師平均各類計畫經費 (大到小)</option>
+              <option value="每師平均產學合作經費_desc">5. 每師平均產學合作經費 (大到小)</option>
+              <option value="每師平均學術研究經費_外資助_desc">6. 每師平均學術研究經費 (大到小)</option>
+            </select>
+            <button class="btn-primary" onclick="exportResearchCSV()">📥 匯出研究計畫 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-research">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-research" onchange="toggleAllResearch(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校代碼</th>
+                <th>學校名稱</th>
+                <th>專任教師數</th>
+                <th>每師平均計畫經費</th>
+                <th>每師平均產學經費</th>
+                <th>每師平均學術經費</th>
+                <th>各類計畫總經費 (元)</th>
+                <th>產學合作經費 (元)</th>
+                <th>學術研究經費 (元)</th>
+              </tr>
+            </thead>
+            <tbody id="research-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="research-count-info">顯示第 1 到 15 筆，共 0 筆研究資料</div>
+          <div class="pagination-btns" id="research-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Research -->
+      <div class="compare-action-bar" id="research-compare-bar" style="display: none;">
+        <span>已選取 <strong id="research-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆學校/年度資料進行研究計畫對比</span>
+        <button class="btn-primary" onclick="openResearchCompareModal()">⚖️ 立即對比所選研究資料</button>
+        <button class="btn-secondary" onclick="clearSelectedResearch()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB 5: Private School Financial Analysis (105-112學年度) -->
+    <div id="tab-financial" class="tab-content">
+      <div class="section-card">
+        <div class="table-controls">
+          <div class="search-box">
+            <span>🔍</span>
+            <input type="text" id="financial-search" placeholder="搜尋私立學校名稱或代碼 (如：東海大學, 1001)..." oninput="renderFinancialTable()">
+          </div>
+          <div class="filter-group">
+            <label for="financial-year-filter">學年度：</label>
+            <select id="financial-year-filter" class="select-custom" onchange="renderFinancialTable()">
+              <option value="ALL">所有學年度 (105 ~ 112 學年)</option>
+              <option value="112" selected>112 學年度</option>
+              <option value="111">111 學年度</option>
+              <option value="110">110 學年度</option>
+              <option value="109">109 學年度</option>
+              <option value="108">108 學年度</option>
+              <option value="107">107 學年度</option>
+              <option value="106">106 學年度</option>
+              <option value="105">105 學年度</option>
+            </select>
+            <label for="financial-sort">排序：</label>
+            <select id="financial-sort" class="select-custom" onchange="renderFinancialTable()">
+              <option value="總收入_千元_desc" selected>1. 總收入 (大到小)</option>
+              <option value="總經常支出_千元_desc">2. 總經常支出 (大到小)</option>
+              <option value="總資本支出_千元_desc">3. 總資本支出 (大到小)</option>
+              <option value="收支餘絀_千元_desc">4. 收支餘絀 (大到小-盈餘高)</option>
+              <option value="學雜費占總收入比率_desc">5. 學雜費占總收入比率 (高到低)</option>
+              <option value="人事費占經常支出比率_desc">6. 人事費占經常支出比率 (高到低)</option>
+              <option value="收入_學雜費_desc">7. 學雜費收入 (大到小)</option>
+              <option value="經常支出_人事費_desc">8. 人事費支出 (大到小)</option>
+            </select>
+            <button class="btn-primary" onclick="exportFinancialCSV()">📥 匯出財務收支 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table" id="table-financial">
+            <thead>
+              <tr>
+                <th style="width: 50px; text-align: center;">
+                  <input type="checkbox" id="check-all-financial" onchange="toggleAllFinancial(this)" title="勾選全頁">
+                </th>
+                <th>學年度</th>
+                <th>學校代碼</th>
+                <th>學校名稱</th>
+                <th>人事費占經常支出比</th>
+                <th>學雜費占總收入比</th>
+                <th>總收入 (千元)</th>
+                <th>總經常支出 (千元)</th>
+                <th>總資本支出 (千元)</th>
+                <th>收支餘絀 (千元)</th>
+                <th>學雜費收入 (千元)</th>
+                <th>人事費支出 (千元)</th>
+              </tr>
+            </thead>
+            <tbody id="financial-tbody">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination-container">
+          <div id="financial-count-info">顯示第 1 到 15 筆，共 0 筆財務資料</div>
+          <div class="pagination-btns" id="financial-pagination"></div>
+        </div>
+      </div>
+
+      <!-- Floating Compare Action Bar for Financial -->
+      <div class="compare-action-bar" id="financial-compare-bar" style="display: none;">
+        <span>已選取 <strong id="financial-compare-count" style="color: #93c5fd; font-size: 1.1rem;">0</strong> 筆私校財務數據進行交叉對比</span>
+        <button class="btn-primary" onclick="openFinancialCompareModal()">⚖️ 立即對比所選財務資料</button>
+        <button class="btn-secondary" onclick="clearSelectedFinancial()">🗑️ 清除選取</button>
+      </div>
+    </div>
+
+    <!-- TAB 6: Medical Schools Compare -->
+    <div id="tab-med-compare" class="tab-content">
+      <div class="report-layout">
+        <div class="report-sidebar">
+          <button class="report-nav-btn active" onclick="switchReport('綜合比較分析')">🌟 綜合比較分析</button>
+          <button class="report-nav-btn" onclick="switchReport('臺北醫學大學')">🏥 臺北醫學大學</button>
+          <button class="report-nav-btn" onclick="switchReport('長庚大學')">🏥 長庚大學</button>
+          <button class="report-nav-btn" onclick="switchReport('中國醫藥大學')">🏥 中國醫藥大學</button>
+          <button class="report-nav-btn" onclick="switchReport('中山醫學大學')">🏥 中山醫學大學</button>
+          <button class="report-nav-btn" onclick="switchReport('慈濟大學')">🏥 慈濟大學</button>
+          <button class="report-nav-btn" onclick="switchReport('馬偕醫學院(壓力測試)')">🏥 馬偕醫學院 (壓力測試)</button>
+          <button class="report-nav-btn" onclick="switchReport('馬偕醫學院(常規樂觀版)')">🏥 馬偕醫學院 (常規樂觀版)</button>
+          <button class="report-nav-btn" onclick="switchReport('真理大學')">🏥 真理大學</button>
+          <button class="report-nav-btn" onclick="switchReport('長榮大學')">🏥 長榮大學</button>
+        </div>
+        <div class="report-main">
+          <div id="report-content-box" class="report-content">
+            <!-- Dynamically populated from reportsData -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Multi-Department Comparison Modal -->
+  <div class="modal-overlay" id="modal-dept-compare">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚖️ 所選科系生師比與學生規模多系交叉對比</h3>
+        <button class="modal-close" onclick="closeDeptCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-School Comparison Modal -->
+  <div class="modal-overlay" id="modal-school-compare">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚖️ 所選學校生師/師職/生職比多校交叉對比</h3>
+        <button class="modal-close" onclick="closeSchoolCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-school-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Research Comparison Modal -->
+  <div class="modal-overlay" id="modal-research-compare">
+    <div class="modal-card" style="max-width: 1200px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選學校/年度 研究與產學計畫經費 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeResearchCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-research-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Financial Comparison Modal -->
+  <div class="modal-overlay" id="modal-financial-compare">
+    <div class="modal-card" style="max-width: 1250px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選私立學校/年度 財務收入與支出結構 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeFinancialCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-financial-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Staff Comparison Modal -->
+  <div class="modal-overlay" id="modal-staff-compare">
+    <div class="modal-card" style="max-width: 1280px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選學校 114學年度職員結構與14類職別比率 多校交叉對比</h3>
+        <button class="modal-close" onclick="closeStaffCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-staff-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Student History Comparison Modal -->
+  <div class="modal-overlay" id="modal-student-history-compare">
+    <div class="modal-card" style="max-width: 1200px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選系所/學制/學年度 在學學生人數 (小計) 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeStudentHistoryCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-student-history-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Registration Rate History Comparison Modal -->
+  <div class="modal-overlay" id="modal-reg-history-compare">
+    <div class="modal-card" style="max-width: 1200px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選系所/學制/學年度 當學年度新生註冊率 (%) 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeRegHistoryCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-reg-history-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Teaching Hours Comparison Modal -->
+  <div class="modal-overlay" id="modal-teaching-hours-compare">
+    <div class="modal-card" style="max-width: 1280px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選單位/學校 專任教師每週授課時數 vs 基本規定授課時數 (教授/副教授/助理教授/講師) 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeTeachingHoursCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-teaching-hours-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Teacher Counts Comparison Modal -->
+  <div class="modal-overlay" id="modal-teacher-counts-compare">
+    <div class="modal-card" style="max-width: 1280px;">
+      <div class="modal-header">
+        <h3>⚖️ 所選系所/單位 專任教師 vs 兼任教師人數與4職級結構 多維交叉對比</h3>
+        <button class="modal-close" onclick="closeTeacherCountsCompareModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-teacher-counts-compare-body">
+        <!-- Dynamically Populated Comparison Content -->
+      </div>
+    </div>
+  </div>
+
+  <script src="reports_data.js"></script>
+  <script src="schools_data.js"></script>
+  <script src="departments_data.js"></script>
+  <script src="staff_data.js"></script>
+  <script src="financial_data.js"></script>
+  <script src="research_data.js"></script>
+  <script src="registration_history_data.js"></script>
+  <script src="student_history_data.js"></script>
+  <script src="teaching_hours_data.js"></script>
+  <script src="teacher_counts_data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
